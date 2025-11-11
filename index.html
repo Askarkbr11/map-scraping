@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coaching Centers Directory</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.6s ease-out;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.95;
+            font-weight: 300;
+        }
+
+        .search-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: fadeInUp 0.6s ease-out 0.2s both;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 250px;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .centers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+            animation: fadeInUp 0.6s ease-out 0.4s both;
+        }
+
+        .center-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .center-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .center-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+
+        .center-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #333;
+            line-height: 1.4;
+            flex: 1;
+        }
+
+        .card-phone {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #667eea;
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-top: 10px;
+            padding-top: 15px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .phone-icon {
+            width: 35px;
+            height: 35px;
+            background: #f0f4ff;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .phone-link {
+            color: #667eea;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .phone-link:hover {
+            color: #764ba2;
+        }
+
+        .no-results {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 15px;
+            color: #999;
+        }
+
+        .no-results-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+
+            .centers-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            .search-input {
+                width: 100%;
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 Coaching Centers Directory</h1>
+            <p class="subtitle">Find the best coaching centers in your area</p>
+        </header>
+
+        <div class="search-container">
+            <div class="search-box">
+                <input 
+                    type="text" 
+                    class="search-input" 
+                    id="searchInput" 
+                    placeholder="🔍 Search by name or phone number..."
+                    autocomplete="off"
+                >
+            </div>
+            <div class="stats">
+                <div class="stat-item">
+                    <span id="totalCount">0</span> Total Centers
+                </div>
+                <div class="stat-item">
+                    <span id="filteredCount">0</span> Showing
+                </div>
+            </div>
+        </div>
+
+        <div class="centers-grid" id="centersGrid">
+            <div class="loading">Loading centers...</div>
+        </div>
+    </div>
+
+    <script>
+        // CSV data
+        const csvData = `Name,Mobile
+Rainbow Study Lab Coaching Classes,9662987078
+Career First IAS Academy -Best UPSC Coaching | Best GPSC Coaching in Surat | Best IAS Academy in Vesu,7567106630
+I.C.E Gate Institute,7405414484
+Learning Point coaching academy,9624004673
+A Square Coaching Class,9925668843
+CA CS CMA Aditya Jhawar Education (AJ Classes),7984344294
+𝗖𝘂𝗿𝗶𝗼𝘂𝘀 𝗠𝗶𝗻𝗱𝘀 𝗔𝗰𝗮𝗱𝗲𝗺𝘆 - CBSE Coaching Institute in Vesu/Gujarat Board Tuition/IITJEE/NEET Coaching/Commerce Classes in Surat,9624790774
+"Infinity Academy[Coaching classes for IIT-JEE, NEET,GUJCET,BOARDS and Other competitive exams.]",7435927711
+Aarohi coaching classes,8980132451
+"CA CS CMA - KHEMKA PROFESSIONAL ACADEMY - Best For CA,CS & CMA - Coaching,Crash Course & Test Series",9376141445
+"Excellent Brains - CBSE & GSEB Tuition - Coaching Classes in Althan ( Vesu ), Surat For 6th to 12th",7405744448
+𝐒 𝐂𝐔𝐁𝐄 𝐂𝐋𝐀𝐒𝐒𝐄𝐒 - Best Educational Center in Surat | Tuition Classes in Surat | Coaching Classes Centre in Surat,9601832536
+"𝗔𝗯𝗯𝗵𝘆𝗮𝘀𝗵 𝗔𝗰𝗮𝗱𝗲𝗺𝘆 -1st & 10th |11 & 12 Science & Commerce |CBSE ,GSEB & ICSE |Best Tuition Classes",9979411193
+GYAN VRIDDHI INSTITUTE,9925199909
+Star Coaching Class,9898216776
+Achievers Academy - Surat,9428874229
+Study Circle - New City Light,9924107449
+Wish Education Classes,9722082045
+Sunrise Institute,9925253632
+DIAMOND CLASSES FOR 11 - 12 COMMERCE (GSEB + CBSE ) + B.COM + BBA + BCA + 7 to 10th Std All subjects Std,9377668686
+IAS CLINIC UPSC/GPSC,6356566767
+Elite Education,9898108685
+UTKARSH ACADEMY,8460535154
+Aditya Chhawchharia Academy,9898512702
+Learning Curve,9377777888
+Balaji Classes [RAVI SIR'S],9979199790
+A+ Coaching Classes,9974154154
+CAREER CLASSES,9427676829
+"Elite Academy - UPSC & GPSC Coaching Classes in Surat - IAS, IPS, IFS",9081600655
+Legendary Shiva Coaching Classes.,8866559728
+Saksham Career Institute,9377066286
+JP Coaching Center,8000562891
+Kautilya Academy,9512276195
+Wise N Rich Commerce Tuition Classes Coaching Centre Adajan Surat,9979840140
+aarohi coaching classes,8980133636
+Development classes,9824779444
+Omkar Academy,7227046231
+"Galaxy Coaching Classes | CBSE, GSEB Coaching| Maths Coaching| Science Coaching| Palanpur Surat",9925609857
+Education point,8758139918
+Eklavya Engineering Classes,8000864123
+Educationam SDC,7624019000
+Edustar Coaching Center,9974996749`;
+
+        // Parse CSV
+        function parseCSV(csv) {
+            const lines = csv.trim().split('\n');
+            const headers = lines[0].split(',');
+            const data = [];
+            
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i];
+                // Handle quoted fields
+                const values = [];
+                let current = '';
+                let inQuotes = false;
+                
+                for (let j = 0; j < line.length; j++) {
+                    const char = line[j];
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        values.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                values.push(current.trim());
+                
+                if (values.length >= 2) {
+                    data.push({
+                        name: values[0],
+                        mobile: values[1]
+                    });
+                }
+            }
+            
+            return data;
+        }
+
+        let centers = parseCSV(csvData);
+        let filteredCenters = centers;
+
+        // Format phone number
+        function formatPhone(phone) {
+            if (!phone) return '';
+            const cleaned = phone.replace(/\D/g, '');
+            if (cleaned.length === 10) {
+                return `${cleaned.slice(0, 5)} ${cleaned.slice(5)}`;
+            }
+            return phone;
+        }
+
+        // Render centers
+        function renderCenters(centersToRender) {
+            const grid = document.getElementById('centersGrid');
+            
+            if (centersToRender.length === 0) {
+                grid.innerHTML = `
+                    <div class="no-results">
+                        <div class="no-results-icon">🔍</div>
+                        <h3>No centers found</h3>
+                        <p>Try adjusting your search terms</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = centersToRender.map((center, index) => `
+                <div class="center-card" style="animation-delay: ${index * 0.05}s">
+                    <div class="card-header">
+                        <div class="card-icon">🎓</div>
+                        <div class="card-title">${center.name}</div>
+                    </div>
+                    <div class="card-phone">
+                        <div class="phone-icon">📞</div>
+                        <a href="tel:${center.mobile}" class="phone-link">${formatPhone(center.mobile)}</a>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Search functionality
+        function filterCenters(searchTerm) {
+            if (!searchTerm.trim()) {
+                filteredCenters = centers;
+            } else {
+                const term = searchTerm.toLowerCase();
+                filteredCenters = centers.filter(center => 
+                    center.name.toLowerCase().includes(term) ||
+                    center.mobile.includes(term)
+                );
+            }
+            
+            renderCenters(filteredCenters);
+            updateStats();
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('totalCount').textContent = centers.length;
+            document.getElementById('filteredCount').textContent = filteredCenters.length;
+        }
+
+        // Event listeners
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            filterCenters(e.target.value);
+        });
+
+        // Initial render
+        renderCenters(centers);
+        updateStats();
+    </script>
+</body>
+</html>
+
