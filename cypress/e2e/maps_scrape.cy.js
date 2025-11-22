@@ -1,7 +1,7 @@
 // cypress/e2e/maps_scrape.cy.js
 // Flow: Open URL -> Click each place -> Check no website + has mobile -> Add to CSV
 
-const mapUrl = 'https://www.google.com/maps/search/coaching+centres+in+Indore/@22.7246417,75.8394887,13z?entry=ttu&g_ep=EgoyMDI1MTEwMi4wIKXMDSoASAFQAw%3D%3D';
+const mapUrl = 'https://www.google.com/maps/search/typing+center+in+dubai/@25.262198,55.2824923,14z?authuser=0&entry=ttu&g_ep=EgoyMDI1MTEyMC4xIKXMDSoASAFQAw%3D%3D';
 const MAX_PLACES_TO_PROCESS = 200; // Process all available places - will export all to CSV automatically
 
 describe('Google Maps Coaching Centers Scraper', () => {
@@ -133,18 +133,58 @@ describe('Google Maps Coaching Centers Scraper', () => {
                 // eslint-disable-next-line no-console
                 console.log(`  Place ${index + 1}: Found phone element: "${phoneText}"`);
                 
-                // Extract phone number (format: "077600 32277" or "096113 21616")
-                const phoneMatch = phoneText.match(/(\d{5}\s+\d{5})|(0\d{10})|(\d{10})/);
+                // Extract phone number - support multiple formats:
+                // Indian: "077600 32277", "096113 21616", "07760032277"
+                // UAE: "+971 4 457 4455", "+97144574455", "04 457 4455"
+                let phoneMatch = null;
+                let candidate = null;
+                
+                // Try UAE format first (+971 or 0X format)
+                phoneMatch = phoneText.match(/(\+971\s*)?(\d{1,2}\s*\d{3}\s*\d{4})|(0\d{1}\s*\d{3}\s*\d{4})/);
                 if (phoneMatch) {
-                  let candidate = (phoneMatch[1] || phoneMatch[2] || phoneMatch[0]).replace(/\s+/g, '');
-                  // Remove leading 0 if 11 digits
-                  if (candidate.startsWith('0') && candidate.length === 11) {
+                  // Extract the number part (without country code)
+                  candidate = (phoneMatch[2] || phoneMatch[3] || phoneMatch[0]).replace(/\s+/g, '');
+                  // Remove leading 0 if present (UAE format: 04 457 4455 -> 44574455)
+                  if (candidate.startsWith('0') && candidate.length >= 8) {
                     candidate = candidate.substring(1);
                   }
-                  if (candidate.length === 10 && /^\d+$/.test(candidate)) {
+                  // UAE numbers are typically 8-9 digits (without country code)
+                  if (candidate.length >= 7 && candidate.length <= 9 && /^\d+$/.test(candidate)) {
                     phoneFromList = candidate;
                     // eslint-disable-next-line no-console
-                    console.log(`  Place ${index + 1}: ✓✓✓ Extracted phone: ${phoneFromList}`);
+                    console.log(`  Place ${index + 1}: ✓✓✓ Extracted UAE phone: ${phoneFromList}`);
+                  }
+                }
+                
+                // If UAE format didn't match, try Indian format
+                if (!phoneFromList) {
+                  phoneMatch = phoneText.match(/(\d{5}\s+\d{5})|(0\d{10})|(\d{10})/);
+                  if (phoneMatch) {
+                    candidate = (phoneMatch[1] || phoneMatch[2] || phoneMatch[0]).replace(/\s+/g, '');
+                    // Remove leading 0 if 11 digits
+                    if (candidate.startsWith('0') && candidate.length === 11) {
+                      candidate = candidate.substring(1);
+                    }
+                    if (candidate.length === 10 && /^\d+$/.test(candidate)) {
+                      phoneFromList = candidate;
+                      // eslint-disable-next-line no-console
+                      console.log(`  Place ${index + 1}: ✓✓✓ Extracted Indian phone: ${phoneFromList}`);
+                    }
+                  }
+                }
+                
+                // Fallback: Try to extract any phone-like pattern
+                if (!phoneFromList) {
+                  // Match any sequence of digits with spaces/dashes
+                  phoneMatch = phoneText.match(/(\+?\d{1,4}[\s-]?\d{1,4}[\s-]?\d{3,4}[\s-]?\d{3,4})/);
+                  if (phoneMatch) {
+                    candidate = phoneMatch[0].replace(/[\s-+]/g, '');
+                    // Store as-is if it's a reasonable length (7-15 digits)
+                    if (candidate.length >= 7 && candidate.length <= 15 && /^\d+$/.test(candidate)) {
+                      phoneFromList = candidate;
+                      // eslint-disable-next-line no-console
+                      console.log(`  Place ${index + 1}: ✓✓✓ Extracted phone (fallback): ${phoneFromList}`);
+                    }
                   }
                 }
               }
@@ -218,20 +258,30 @@ describe('Google Maps Coaching Centers Scraper', () => {
               // If phone not found from specific element, try regex patterns on text as fallback
               if (!phoneFromList) {
                 const phonePatterns = [
-                  /(0\d{5}\s+\d{5})/,           // "077600 32277", "096113 21616"
-                  /(\d{5}\s+\d{5})/,            // "77600 32277" (without leading 0)
-                  /(0\d{10})/,                   // "07760032277" (no space)
-                  /([6-9]\d{9})/,                // "7760032277" (10 digits)
+                  // UAE formats
+                  /(\+971\s*)?(\d{1,2}\s*\d{3}\s*\d{4})/,  // "+971 4 457 4455" or "04 457 4455"
+                  /(0\d{1}\s*\d{3}\s*\d{4})/,              // "04 457 4455"
+                  // Indian formats
+                  /(0\d{5}\s+\d{5})/,                      // "077600 32277", "096113 21616"
+                  /(\d{5}\s+\d{5})/,                       // "77600 32277" (without leading 0)
+                  /(0\d{10})/,                             // "07760032277" (no space)
+                  /([6-9]\d{9})/,                          // "7760032277" (10 digits)
                 ];
                 
                 for (let i = 0; i < phonePatterns.length; i++) {
                   const match = articleText.match(phonePatterns[i]);
                   if (match) {
-                    let candidate = (match[1] || match[0]).replace(/\s+/g, '');
+                    let candidate = (match[2] || match[1] || match[0]).replace(/\s+/g, '');
+                    // Handle UAE format (remove leading 0)
+                    if (candidate.startsWith('0') && candidate.length >= 8 && candidate.length <= 10) {
+                      candidate = candidate.substring(1);
+                    }
+                    // Handle Indian format (remove leading 0 if 11 digits)
                     if (candidate.startsWith('0') && candidate.length === 11) {
                       candidate = candidate.substring(1);
                     }
-                    if (candidate.length === 10 && /^\d+$/.test(candidate)) {
+                    // Accept 7-10 digits (UAE: 7-9, Indian: 10)
+                    if (candidate.length >= 7 && candidate.length <= 10 && /^\d+$/.test(candidate)) {
                       phoneFromList = candidate;
                       // eslint-disable-next-line no-console
                       console.log(`  Place ${index + 1}: ✓✓✓ Found phone from text pattern: ${phoneFromList}`);
@@ -245,7 +295,8 @@ describe('Google Maps Coaching Centers Scraper', () => {
               const hasWebsiteFromList = hasWebsite;
               
               // Add phone from list if found, otherwise click to get from sidebar
-              if (phoneFromList && phoneFromList.length === 10 && name.length >= 3) {
+              // Accept both Indian (10 digits) and UAE (7-9 digits) phone numbers
+              if (phoneFromList && phoneFromList.length >= 7 && phoneFromList.length <= 10 && name.length >= 3) {
                 // Phone found in list view - add directly if no website
                 cy.get('@csvData').then(data => {
                   const exists = data.some(item => item.mobile === phoneFromList);
@@ -288,19 +339,22 @@ describe('Google Maps Coaching Centers Scraper', () => {
                   console.log(`  Place ${index + 1}: data-item-id: ${dataItemId}`);
                   
                   if (dataItemId) {
-                    // Extract from "phone:tel:09686665253"
-                    const match = dataItemId.match(/phone:tel:(\d+)/);
+                    // Extract from "phone:tel:09686665253" or "phone:tel:+97144574455"
+                    const match = dataItemId.match(/phone:tel:([+\d]+)/);
                     if (match) {
-                      let candidate = match[1];
-                      // Remove leading 0 if 11 digits
-                      if (candidate.startsWith('0') && candidate.length === 11) {
-                        candidate = candidate.substring(1);
+                      let candidate = match[1].replace(/[+]/g, '');
+                      // Remove country codes
+                      if (candidate.startsWith('971') && candidate.length >= 10) {
+                        candidate = candidate.substring(3);
                       }
-                      // Remove country code
                       if (candidate.startsWith('91') && candidate.length === 12) {
                         candidate = candidate.substring(2);
                       }
-                      if (candidate.length === 10 && /^\d+$/.test(candidate)) {
+                      // Remove leading 0
+                      if (candidate.startsWith('0') && candidate.length >= 8 && candidate.length <= 11) {
+                        candidate = candidate.substring(1);
+                      }
+                      if (candidate.length >= 7 && candidate.length <= 10 && /^\d+$/.test(candidate)) {
                         sidebarPhone = candidate;
                         // eslint-disable-next-line no-console
                         console.log(`  Place ${index + 1}: ✓✓✓ Found phone from button data-item-id: ${sidebarPhone}`);
@@ -313,13 +367,22 @@ describe('Google Maps Coaching Centers Scraper', () => {
                     const buttonText = $phoneButtons.first().text();
                     // eslint-disable-next-line no-console
                     console.log(`  Place ${index + 1}: Button text: "${buttonText}"`);
-                    const textMatch = buttonText.match(/(0\d{5}\s+\d{5})/);
+                    // Try both UAE and Indian formats
+                    let textMatch = buttonText.match(/(\+971\s*)?(\d{1,2}\s*\d{3}\s*\d{4})|(0\d{1}\s*\d{3}\s*\d{4})/); // UAE
+                    if (!textMatch) {
+                      textMatch = buttonText.match(/(0\d{5}\s+\d{5})/); // Indian
+                    }
                     if (textMatch) {
-                      let candidate = textMatch[1].replace(/\s+/g, '');
+                      let candidate = (textMatch[2] || textMatch[3] || textMatch[1] || textMatch[0]).replace(/\s+/g, '');
+                      // Handle UAE format
+                      if (candidate.startsWith('0') && candidate.length >= 8 && candidate.length <= 10) {
+                        candidate = candidate.substring(1);
+                      }
+                      // Handle Indian format
                       if (candidate.startsWith('0') && candidate.length === 11) {
                         candidate = candidate.substring(1);
                       }
-                      if (candidate.length === 10 && /^\d+$/.test(candidate)) {
+                      if (candidate.length >= 7 && candidate.length <= 10 && /^\d+$/.test(candidate)) {
                         sidebarPhone = candidate;
                         // eslint-disable-next-line no-console
                         console.log(`  Place ${index + 1}: ✓✓✓ Found phone from button TEXT: ${sidebarPhone}`);
@@ -341,13 +404,18 @@ describe('Google Maps Coaching Centers Scraper', () => {
                       const match = href.match(/tel:([+\d\s-]+)/);
                       if (match) {
                         let candidate = match[1].replace(/[\s-+]/g, '');
+                        // Remove country codes
+                        if (candidate.startsWith('971') && candidate.length >= 10) {
+                          candidate = candidate.substring(3);
+                        }
                         if (candidate.startsWith('91') && candidate.length === 12) {
                           candidate = candidate.substring(2);
                         }
-                        if (candidate.startsWith('0') && candidate.length === 11) {
+                        // Remove leading 0
+                        if (candidate.startsWith('0') && candidate.length >= 8 && candidate.length <= 11) {
                           candidate = candidate.substring(1);
                         }
-                        if (candidate.length === 10 && /^\d+$/.test(candidate)) {
+                        if (candidate.length >= 7 && candidate.length <= 10 && /^\d+$/.test(candidate)) {
                           sidebarPhone = candidate;
                           // eslint-disable-next-line no-console
                           console.log(`  Place ${index + 1}: ✓✓✓ Found phone from tel: link: ${sidebarPhone}`);
@@ -364,29 +432,41 @@ describe('Google Maps Coaching Centers Scraper', () => {
                   // eslint-disable-next-line no-console
                   console.log(`  Place ${index + 1}: Searching sidebar text (length: ${sidebarText.length})...`);
                   
-                  // Pattern to match visible phone format: "096113 21616"
+                  // Pattern to match visible phone format: "096113 21616" (Indian) or "+971 4 457 4455" (UAE)
                   const phonePatterns = [
-                    /(0\d{5}\s+\d{5})/,           // "096113 21616" (with space)
-                    /(0\d{5}\s\d{5})/,            // "096113 21616" (alternative)
-                    /(0\d{10})/,                   // "09611321616" (no space)
-                    /(0\d{2}\s+\d{3}\s+\d{5})/,   // "096 113 21616"
-                    /([6-9]\d{9})/,                // "9611321616" (10 digits)
+                    // UAE formats
+                    /(\+971\s*)?(\d{1,2}\s*\d{3}\s*\d{4})/,  // "+971 4 457 4455" or "04 457 4455"
+                    /(0\d{1}\s*\d{3}\s*\d{4})/,              // "04 457 4455"
+                    // Indian formats
+                    /(0\d{5}\s+\d{5})/,                      // "096113 21616" (with space)
+                    /(0\d{5}\s\d{5})/,                       // "096113 21616" (alternative)
+                    /(0\d{10})/,                             // "09611321616" (no space)
+                    /(0\d{2}\s+\d{3}\s+\d{5})/,              // "096 113 21616"
+                    /([6-9]\d{9})/,                           // "9611321616" (10 digits)
                   ];
                   
                   for (let i = 0; i < phonePatterns.length; i++) {
                     const match = sidebarText.match(phonePatterns[i]);
                     if (match) {
-                      let candidate = (match[1] || match[0]).replace(/\s+/g, '');
-                      // Remove leading 0
+                      // Extract the number part (match[2] for UAE, match[1] for Indian)
+                      let candidate = (match[2] || match[1] || match[0]).replace(/\s+/g, '');
+                      // Handle UAE format (remove leading 0 if present, e.g., "04" -> "4")
+                      if (candidate.startsWith('0') && candidate.length >= 8 && candidate.length <= 10) {
+                        candidate = candidate.substring(1);
+                      }
+                      // Handle Indian format (remove leading 0 if 11 digits)
                       if (candidate.startsWith('0') && candidate.length === 11) {
                         candidate = candidate.substring(1);
                       }
-                      // Remove country code
+                      // Remove country code (India: 91, UAE: 971)
                       if (candidate.startsWith('91') && candidate.length === 12) {
                         candidate = candidate.substring(2);
                       }
-                      // Final validation
-                      if (candidate.length === 10 && /^\d+$/.test(candidate)) {
+                      if (candidate.startsWith('971') && candidate.length >= 10) {
+                        candidate = candidate.substring(3);
+                      }
+                      // Final validation (accept 7-10 digits)
+                      if (candidate.length >= 7 && candidate.length <= 10 && /^\d+$/.test(candidate)) {
                         sidebarPhone = candidate;
                         // eslint-disable-next-line no-console
                         console.log(`  Place ${index + 1}: ✓✓✓ Found phone from sidebar TEXT: ${sidebarPhone} (pattern ${i + 1})`);
@@ -402,8 +482,8 @@ describe('Google Maps Coaching Centers Scraper', () => {
                   }
                 }
                 
-                // Use sidebar phone if found
-                const finalPhone = sidebarPhone && sidebarPhone.length === 10 ? sidebarPhone : null;
+                // Use sidebar phone if found (accept 7-10 digits for UAE and Indian formats)
+                const finalPhone = sidebarPhone && sidebarPhone.length >= 7 && sidebarPhone.length <= 10 ? sidebarPhone : null;
                 
                 // Check website from sidebar text - exclude Google Maps URLs!
                 const sidebarText = $body.text();
@@ -430,8 +510,8 @@ describe('Google Maps Coaching Centers Scraper', () => {
                   }
                 }
                 
-                // Add to CSV if phone found and NO website
-                if (finalPhone && finalPhone.length === 10 && name.length >= 3) {
+                // Add to CSV if phone found and NO website (accept 7-10 digits)
+                if (finalPhone && finalPhone.length >= 7 && finalPhone.length <= 10 && name.length >= 3) {
                   cy.get('@csvData').then(data => {
                     const exists = data.some(item => item.mobile === finalPhone);
                     if (!exists) {
@@ -453,7 +533,7 @@ describe('Google Maps Coaching Centers Scraper', () => {
                 } else {
                   const reasons = [];
                   if (!finalPhone) reasons.push('❌ no mobile found in sidebar');
-                  if (finalPhone && finalPhone.length < 10) reasons.push(`mobile too short (${finalPhone.length} digits)`);
+                  if (finalPhone && (finalPhone.length < 7 || finalPhone.length > 10)) reasons.push(`mobile invalid length (${finalPhone.length} digits, need 7-10)`);
                   if (name.length < 3) reasons.push(`name too short (${name.length} chars)`);
                   if (hasWebsiteFromSidebar) reasons.push('has website');
                   // eslint-disable-next-line no-console
@@ -530,19 +610,22 @@ describe('Google Maps Coaching Centers Scraper', () => {
               // eslint-disable-next-line no-console
               console.log(`Direct ${index + 1}: ${name} - phone: ${phone}, hasWebsite: ${hasWebsite}`);
               
-              // Normalize phone number (like "1800 313 3434" -> "8003133434")
-              let normalizedPhone = phone.replace(/[\s-]/g, '');
-              // Remove leading +91
+              // Normalize phone number (like "1800 313 3434" -> "8003133434" or "+971 4 457 4455" -> "44574455")
+              let normalizedPhone = phone.replace(/[\s-+]/g, '');
+              // Remove country codes
+              if (normalizedPhone.startsWith('971') && normalizedPhone.length >= 10) {
+                normalizedPhone = normalizedPhone.substring(3);
+              }
               if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
                 normalizedPhone = normalizedPhone.substring(2);
               }
-              // Remove leading 0
-              if (normalizedPhone.startsWith('0') && normalizedPhone.length === 11) {
+              // Remove leading 0 (for both UAE and Indian formats)
+              if (normalizedPhone.startsWith('0') && normalizedPhone.length >= 8 && normalizedPhone.length <= 11) {
                 normalizedPhone = normalizedPhone.substring(1);
               }
               
-              // Only add if NO website AND has valid phone (10-13 digits)
-              if (!hasWebsite && normalizedPhone.length >= 10 && normalizedPhone.length <= 13) {
+              // Only add if NO website AND has valid phone (7-13 digits for UAE and Indian)
+              if (!hasWebsite && normalizedPhone.length >= 7 && normalizedPhone.length <= 13) {
                 cy.get('@csvData').then(data => {
                   const exists = data.some(item => item.mobile === normalizedPhone);
                   if (!exists && name.length >= 3) {
@@ -602,7 +685,8 @@ describe('Google Maps Coaching Centers Scraper', () => {
       const withoutWebsite = uniqueData.filter(item => !item.hasWebsite);
       const filteredData = uniqueData.filter(item => 
         item.mobile && 
-        item.mobile.length >= 10 && 
+        item.mobile.length >= 7 && 
+        item.mobile.length <= 10 && 
         !item.hasWebsite  // Only places WITHOUT website
       );
       // eslint-disable-next-line no-console
@@ -637,7 +721,7 @@ describe('Google Maps Coaching Centers Scraper', () => {
         // eslint-disable-next-line no-console
         console.log(`  - Entries without website: ${withoutWebsite.length}`);
         // eslint-disable-next-line no-console
-        console.log(`  - Entries with valid phone (10+ digits): ${uniqueData.filter(item => item.mobile && item.mobile.length >= 10).length}`);
+        console.log(`  - Entries with valid phone (7-10 digits): ${uniqueData.filter(item => item.mobile && item.mobile.length >= 7 && item.mobile.length <= 10).length}`);
         
         // Show sample of entries with website
         if (withWebsite.length > 0) {
