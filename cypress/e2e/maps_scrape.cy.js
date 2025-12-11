@@ -1,7 +1,7 @@
 // cypress/e2e/maps_scrape.cy.js
 // Flow: Open URL -> Click each place -> Check no website + has mobile -> Add to CSV
 
-const mapUrl = 'https://www.google.com/maps/search/coaching+centres+in+Indore/@22.7246417,75.8394887,13z?entry=ttu&g_ep=EgoyMDI1MTEwMi4wIKXMDSoASAFQAw%3D%3D';
+const mapUrl = 'https://www.google.com/maps/search/event+planners+in+chennai/@13.0296227,80.1179039,12z?entry=ttu&g_ep=EgoyMDI1MTIwMS4wIKXMDSoASAFQAw%3D%3D';
 const MAX_PLACES_TO_PROCESS = 200; // Process all available places - will export all to CSV automatically
 
 describe('Google Maps Coaching Centers Scraper', () => {
